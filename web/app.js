@@ -9,7 +9,7 @@ function controls() {
   $("clean").disabled = busy || !loaded;
   $("download").disabled = busy || !loaded;
   for (const id of Object.values(multi)) $(id).disabled = busy || !loaded;
-  $("suggest").disabled = busy || !loaded || !aiReady || !$("consent").checked || !$("ai-code").value;
+  $("suggest").disabled = busy || !loaded || !aiReady || !$("consent").checked;
   $("use-plan").disabled = busy || !aiPlan;
   fileInput.disabled = busy;
 }
@@ -92,16 +92,16 @@ controls();
 
 async function loadFeatures(){
   try{const r=await fetch("/api/features");const f=await r.json();aiReady=Boolean(f.ai_enabled);
-    $("ai-state").textContent=aiReady?"AI is configured. Use your access code to request a plan.":"AI is unavailable until the owner configures NVIDIA credentials.";
+    $("ai-state").textContent=aiReady?"AI is available. Review the privacy notice before requesting a plan.":"AI is currently unavailable. Manual cleaning is still available.";
   }catch{$("ai-state").textContent="AI availability could not be checked.";}
   controls();
 }
-$("consent").addEventListener("change",controls);$("ai-code").addEventListener("input",controls);
+$("consent").addEventListener("change",controls);
 $("suggest").addEventListener("click",()=>run(async()=>{
   if(!aiReady||!$("consent").checked)return;
   $("ai-plan").hidden=true;aiPlan=null;status("Requesting anonymous data quality advice from NVIDIA…");
   const q=new URLSearchParams({format:currentFile.name.split(".").pop().toLowerCase()});
-  const r=await fetch("/api/ai?"+q,{method:"POST",headers:{"Content-Type":"application/octet-stream","X-AI-Consent":"yes","X-AI-Access-Code":$("ai-code").value},body:currentFile});
+  const r=await fetch("/api/ai?"+q,{method:"POST",headers:{"Content-Type":"application/octet-stream","X-AI-Consent":"yes"},body:currentFile});
   const data=await r.json();if(!r.ok)throw new Error(data.error||"AI request failed.");
   aiPlan=data.config;$("ai-reason").textContent=data.reason;
   const li=[];for(const [k,v] of Object.entries(aiPlan)){if(v===true||(Array.isArray(v)&&v.length)){const item=document.createElement("li");item.textContent=k.replaceAll("_"," ")+(Array.isArray(v)?": "+v.join(", "):"");li.push(item);}}

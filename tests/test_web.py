@@ -3,9 +3,10 @@ import json
 import unittest
 from unittest.mock import patch
 import os
+import tempfile
 import zipfile
 import pandas as pd
-from web_server import app, MAX_BYTES, AI_CALLS
+from web_server import app, MAX_BYTES
 
 class WebTests(unittest.TestCase):
     def setUp(self):
@@ -61,13 +62,11 @@ class WebTests(unittest.TestCase):
         self.assertEqual(r.json["profile"][2]["missing"],1)
 
     def test_ai_consent_and_anonymized_plan(self):
-        code="test-only-access-code-123"
-        env={"NVIDIA_API_KEY":"test-key","NVIDIA_MODEL":"test-model","NVIDIA_AI_ACCESS_CODE":code}
+        env={"NVIDIA_API_KEY":"test-key","NVIDIA_MODEL":"test-model","NVIDIA_PUBLIC_AI_ENABLED":"true"}
         raw=b"Personal Name,Account Number\n Alice ,001\n Bob ,002\n"
         q={"format":"csv"}
-        headers={"Content-Type":"application/octet-stream","X-AI-Access-Code":code}
-        AI_CALLS.clear()
-        with patch.dict(os.environ,env), patch("web_server.nvidia_request", return_value={"reason":"Trim text","trim_text":[0]}) as mock:
+        headers={"Content-Type":"application/octet-stream"}
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,env), patch("web_server.AI_USAGE_FILE",tmp+"/usage.json"), patch("web_server.nvidia_request", return_value={"reason":"Trim text","trim_text":[0]}) as mock:
             self.assertTrue(self.client.get("/api/features").json["ai_enabled"])
             no_consent=self.client.post("/api/ai",query_string=q,data=raw,headers=headers)
             self.assertEqual(no_consent.status_code,400)
@@ -81,9 +80,12 @@ class WebTests(unittest.TestCase):
             mock.return_value={"trim_text":[999]}
             r=self.client.post("/api/ai",query_string=q,data=raw,headers={**headers,"X-AI-Consent":"yes"})
             self.assertEqual(r.status_code,502)
-            r=self.client.post("/api/ai",query_string=q,data=raw,headers={**headers,"X-AI-Access-Code":"wrong","X-AI-Consent":"yes"})
-            self.assertEqual(r.status_code,403)
-        AI_CALLS.clear()
+            mock.return_value={"trim_text":[0]}
+            self.assertEqual(self.client.post("/api/ai",query_string=q,data=raw,headers={**headers,"X-AI-Consent":"yes"}).status_code,200)
+            self.assertEqual(self.client.post("/api/ai",query_string=q,data=raw,headers={**headers,"X-AI-Consent":"yes"}).status_code,429)
+            with patch.dict(os.environ,{"NVIDIA_PUBLIC_AI_ENABLED":"false"}):
+                self.assertFalse(self.client.get("/api/features").json["ai_enabled"])
+                self.assertEqual(self.client.post("/api/ai",query_string=q,data=raw,headers={**headers,"X-AI-Consent":"yes"}).status_code,503)
 
     def test_cross_site_and_no_list(self):
         r=self.client.post("/api/preview?format=csv",data=b"a\n1",content_type="application/octet-stream",headers={"Sec-Fetch-Site":"cross-site"})

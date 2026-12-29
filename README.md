@@ -19,11 +19,11 @@ The workflow runs only on the MRH Studio repository's main branch, using the exi
 
 ## NVIDIA AI assistant
 
-Set **repository Actions secrets** `NVIDIA_API_KEY` and `NVIDIA_AI_ACCESS_CODE` (at least 20 unpredictable characters). Set repository Actions variable `NVIDIA_MODEL` to the exact NVIDIA model ID authorized for your account (or use a secret of the same name). Select the model in the NVIDIA catalog: https://build.nvidia.com/. The application uses the fixed NVIDIA hosted OpenAI-compatible endpoint. No API key is returned to the browser. The user supplies the owner-issued access code; there is a process-local limit of three accepted AI requests per minute. Provider quotas and billing remain subject to the owner's NVIDIA account.
+Set repository Actions secret `NVIDIA_API_KEY` and variable `NVIDIA_MODEL` (or secret of the same name) to the exact authorized NVIDIA model ID. No visitor access code is required. Only set the repository Actions variable `NVIDIA_PUBLIC_AI_ENABLED=true` once your NVIDIA API entitlement explicitly authorizes public production use. NVIDIA's free hosted trial is intended for internal testing and prototyping, not public production. The application uses the fixed NVIDIA hosted OpenAI-compatible endpoint. No API key is returned to the browser. Shared rate limits are three requests per minute and 30 per rolling 24 hours, stored as timestamps in the container's temporary filesystem; they reset when the container is recreated. Provider quotas and charges are governed by the owner's NVIDIA account.
 
 The AI assistant receives only anonymous column positions and aggregate statistics (counts of missing, unique, numeric-like and whitespace values), without sending column headers, raw rows or sample values to NVIDIA. It produces a validated allowlisted cleaning plan; the user must review, load options and run cleaning separately. Manual operations work without AI credentials. No live provider calls are performed by CI.
 
-Advanced cleaning includes blank-row removal, trim/lowercase/uppercase, numeric and ISO-date conversion, filling missing values with constants/median/mode, dropping selected columns, unique normalized headers, duplicate removal, and per-column quality metrics. Invalid numeric/ISO date values turn into missing cells; preview before export. The optional AI access code is not an application login.
+Advanced cleaning includes blank-row removal, trim/lowercase/uppercase, numeric and ISO-date conversion, filling missing values with constants/median/mode, dropping selected columns, unique normalized headers, duplicate removal, and per-column quality metrics. Invalid numeric/ISO date values turn into missing cells; preview before export.
 
 ## Local development
 ```sh

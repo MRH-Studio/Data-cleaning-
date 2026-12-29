@@ -50,7 +50,7 @@ docker run -d --name "$name" --label "mrh.app=$label" --label "mrh.release=$rele
   --memory 256m --memory-swap 384m --cpus 0.75 --pids-limit 128 \
   --read-only --tmpfs /tmp:rw,noexec,nosuid,size=32m \
   --security-opt no-new-privileges --cap-drop ALL \
-  -e NVIDIA_API_KEY -e NVIDIA_MODEL -e NVIDIA_AI_ACCESS_CODE \
+  -e NVIDIA_API_KEY -e NVIDIA_MODEL -e NVIDIA_PUBLIC_AI_ENABLED \
   --log-opt max-size=5m --log-opt max-file=2 "$candidate"
 for i in {1..30}; do
   if [[ "$(docker inspect -f '{{.State.Health.Status}}' "$name")" == healthy ]]; then break; fi

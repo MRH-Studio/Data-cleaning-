@@ -22,5 +22,5 @@ jobs:
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           NVIDIA_MODEL: ${{ vars.NVIDIA_MODEL || secrets.NVIDIA_MODEL }}
-          NVIDIA_AI_ACCESS_CODE: ${{ secrets.NVIDIA_AI_ACCESS_CODE }}
+          NVIDIA_PUBLIC_AI_ENABLED: ${{ vars.NVIDIA_PUBLIC_AI_ENABLED }}
         run: bash deploy/production.sh

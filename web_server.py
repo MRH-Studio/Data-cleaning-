@@ -1,10 +1,9 @@
 """Stateless browser API for Data Cleaner; desktop entrypoint remains separate."""
 import csv
 import io
-import hmac
+import fcntl
 import time
 import urllib.request
-from collections import deque
 import json
 import os
 import zipfile
@@ -195,11 +194,34 @@ def summary(df, original_rows):
 
 
 AI_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
-AI_CALLS = deque()
+AI_USAGE_FILE = "/tmp/mrh-data-cleaner-ai-usage.json"
+AI_MINUTE_LIMIT = 3
+AI_DAY_LIMIT = 30
+
+
+def reserve_ai_request():
+    # Shared across Gunicorn worker restarts within this container. Only timestamps
+    # are stored; no user identifiers or datasets are saved. Container recreation resets limits.
+    now = time.time()
+    with open(AI_USAGE_FILE, "a+", encoding="utf-8") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        try:
+            calls = [float(x) for x in json.load(f) if now - 86400 < float(x) <= now]
+        except (ValueError, TypeError):
+            calls = []
+        if len(calls) >= AI_DAY_LIMIT or sum(t > now - 60 for t in calls) >= AI_MINUTE_LIMIT:
+            return False
+        calls.append(now)
+        f.seek(0)
+        f.truncate()
+        json.dump(calls, f)
+        f.flush()
+        return True
 
 
 def ai_enabled():
-    return bool(os.getenv("NVIDIA_API_KEY") and os.getenv("NVIDIA_MODEL") and len(os.getenv("NVIDIA_AI_ACCESS_CODE", "")) >= 20)
+    return bool(os.getenv("NVIDIA_API_KEY") and os.getenv("NVIDIA_MODEL") and os.getenv("NVIDIA_PUBLIC_AI_ENABLED", "").lower() == "true")
 
 
 @app.get("/api/features")
@@ -214,10 +236,13 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def nvidia_request(data):
     # Provider is fixed to NVIDIA; neither a file nor a client can choose the URL or model.
-    body = {"model": os.environ["NVIDIA_MODEL"], "temperature": 0.2, "max_tokens": 600,
+    body = {"model": os.environ["NVIDIA_MODEL"], "temperature": 0.2, "max_tokens": 1200,
             "messages": [
                 {"role": "system", "content": "You are a data quality assistant. You receive only anonymized aggregate statistics, never rows or column names. Provide a conservative plan as JSON only, with keys reason (string), remove_nulls, drop_duplicates, remove_blank_rows, standardize_headers (booleans), trim_text, normalize_text, upper_text, numeric_columns, date_columns, drop_columns (arrays of zero-based column indexes). Do not guess date formats, do not recommend destructive deletion unless justified, do not invent values or execute code."},
                 {"role": "user", "content": json.dumps(data)}]}
+    if body["model"] == "nvidia/nemotron-3.5-lightning-30b-a3b":
+        body["chat_template_kwargs"] = {"enable_thinking": False}
+        body["response_format"] = {"type": "json_object"}
     req = urllib.request.Request(AI_URL, data=json.dumps(body).encode(), method="POST",
           headers={"Authorization": "Bearer " + os.environ["NVIDIA_API_KEY"], "Content-Type": "application/json"})
     with urllib.request.build_opener(NoRedirect()).open(req, timeout=20) as r:
@@ -233,25 +258,19 @@ def ai_suggest():
     if request.headers.get("Sec-Fetch-Site") == "cross-site":
         return error("Cross-site requests are not allowed.", 403)
     if not ai_enabled():
-        return error("AI is not configured. Manual cleaning is available.", 503)
-    if not hmac.compare_digest(request.headers.get("X-AI-Access-Code", "").encode(), os.environ["NVIDIA_AI_ACCESS_CODE"].encode()):
-        return error("Invalid AI access code.", 403)
+        return error("Public AI is not enabled. Manual cleaning is available.", 503)
     if request.headers.get("X-AI-Consent") != "yes":
         return error("Consent is required before contacting NVIDIA.", 400)
     if request.mimetype != "application/octet-stream" or not request.content_length:
         return error("Choose a dataset.", 400)
     if request.content_length > MAX_BYTES:
         return error("Maximum upload size is 5 MiB.", 413)
-    now = time.monotonic()
-    while AI_CALLS and AI_CALLS[0] < now - 60:
-        AI_CALLS.popleft()
-    if len(AI_CALLS) >= 3:
-        return error("AI usage limit reached. Try again in a minute.", 429)
     try:
         df = read_table(request.get_data(cache=False), request.args.get("format", "").lower())
         stats = {"rows":len(df), "duplicates":int(df.duplicated().sum()),
                  "columns":[{k:v for k,v in c.items() if k!="name"} for c in profile(df)]}
-        AI_CALLS.append(now)
+        if not reserve_ai_request():
+            return error("Shared AI usage limit reached. Please try again later.", 429)
         plan = nvidia_request(stats)
         if not isinstance(plan, dict):
             raise ValueError("Invalid AI response")
