@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data Cleaner | MRH Studio</title><link rel="stylesheet" href="/assets/style.css"><script src="/assets/app.js" defer></script></head>
+<body>
+<header><a href="/" class="brand"><span class="mark">DC</span><span>Data Cleaner <small>MRH Studio</small></span></a><span class="private">No permanent file storage</span></header>
+<main><div class="intro"><h1>Clean your data.</h1><p>Upload a spreadsheet, remove missing values and duplicates, and standardize text.</p></div>
+<div class="workspace">
+<section class="panel"><h2>Dataset</h2><label for="file" class="label">Choose a file</label><input id="file" type="file" accept=".csv,.xlsx,.xls"><p class="hint">CSV, XLSX, XLS · Up to 5 MiB · First worksheet only · 10,000 rows, 64 columns, 250,000 cells max</p>
+<button id="load" disabled>Load dataset</button><hr>
+<h2>Cleaning options</h2><label class="check"><input id="nulls" type="checkbox"> Remove rows with missing values</label><label class="check"><input id="duplicates" type="checkbox"> Remove duplicate rows</label>
+<label class="label" for="columns">Normalize text columns</label><select id="columns" multiple size="5" disabled aria-describedby="column-hint"></select><p class="hint" id="column-hint">Select columns to trim spaces and convert text to lowercase.</p>
+<details><summary>Advanced transformations</summary>
+<label class="check"><input id="blank" type="checkbox"> Remove completely blank rows</label>
+<label class="check"><input id="headers" type="checkbox"> Standardize column names</label>
+<label class="label" for="trim">Trim text columns</label><select id="trim" multiple size="3" disabled></select>
+<label class="label" for="upper">Uppercase text columns</label><select id="upper" multiple size="3" disabled></select>
+<label class="label" for="numeric">Convert to numeric (invalid values become missing)</label><select id="numeric" multiple size="3" disabled></select>
+<label class="label" for="dates">Convert ISO dates (invalid values become missing)</label><select id="dates" multiple size="3" disabled></select>
+<label class="label" for="drop">Drop selected columns</label><select id="drop" multiple size="3" disabled></select>
+<label class="label" for="fill">Fill missing values in columns</label><select id="fill" multiple size="3" disabled></select>
+<label class="label" for="strategy">Fill strategy</label><select id="strategy"><option value="none">Keep missing values</option><option value="constant">Constant value</option><option value="median">Numeric median</option><option value="mode">Most frequent value</option></select>
+<label class="label" for="fill-value">Constant fill value</label><input id="fill-value" type="text" maxlength="200" placeholder="e.g. Unknown">
+</details><button id="clean" disabled>Run cleaning</button>
+<hr><label class="label" for="format">Export format</label><select id="format"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option></select><button id="download" class="secondary" disabled>Download data</button><p class="hint">Formula-like text is escaped in exports for spreadsheet safety.</p>
+</section>
+<section class="panel preview"><div class="preview-head"><h2>Data preview</h2><span id="file-name"></span></div><div class="metrics"><div><small>Rows</small><strong id="rows">—</strong></div><div><small>Columns</small><strong id="count">—</strong></div><div><small>Missing cells</small><strong id="missing">—</strong></div><div><small>Duplicate rows</small><strong id="dups">—</strong></div></div><p id="status" role="status" aria-live="polite">Choose and load a dataset to start.</p><div id="table-box" class="table-box"><div class="empty">Your data preview will appear here.</div></div><p class="hint">Preview shows up to 50 rows. The entire dataset is included in exports.</p>
+<h2 class="subhead">Column quality</h2><div id="quality" class="table-box quality"><div class="empty">Load a dataset for column statistics.</div></div>
+<div class="ai"><h2>NVIDIA AI assistant</h2><p id="ai-state" class="hint">Checking AI availability…</p><p class="hint">AI receives only anonymous aggregate counts and column positions, not column names or cell values. Review suggestions before cleaning.</p>
+<label class="label" for="ai-code">AI access code</label><input id="ai-code" type="password" autocomplete="off" placeholder="Enter owner-provided access code">
+<label class="check"><input id="consent" type="checkbox"> I consent to sending anonymous dataset statistics to NVIDIA.</label>
+<button id="suggest" disabled>Suggest cleaning plan</button><div id="ai-plan" class="plan" hidden><p id="ai-reason"></p><ul id="ai-items"></ul><button id="use-plan" class="secondary">Load suggested options</button></div></div></section>
+</div></main><footer>MRH Studio · Data Cleaner</footer>
+</body></html>

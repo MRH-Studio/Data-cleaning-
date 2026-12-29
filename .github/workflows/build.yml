@@ -1,0 +1,26 @@
+name: Build and deploy Data Cleaner
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: data-cleaner-production
+  cancel-in-progress: false
+jobs:
+  production:
+    if: github.repository == 'MRH-Studio/Data-cleaning-' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build, test and deploy
+        shell: bash
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_MODEL: ${{ vars.NVIDIA_MODEL || secrets.NVIDIA_MODEL }}
+          NVIDIA_AI_ACCESS_CODE: ${{ secrets.NVIDIA_AI_ACCESS_CODE }}
+        run: bash deploy/production.sh

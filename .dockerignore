@@ -1,0 +1,7 @@
+*
+!requirements-web.txt
+!web_server.py
+!web/
+!web/**
+!tests/
+!tests/**
