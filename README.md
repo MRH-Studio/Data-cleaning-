@@ -7,7 +7,7 @@ The browser selects a local file, previews up to 50 rows, removes rows with miss
 Limits: 5 MiB maximum request, 10,000 rows, 64 columns, 250,000 cells, and the first worksheet only. CSV must use UTF-8 and consistent column counts. XLSX expansion is limited to 12 MiB. No server-side file storage is required. Files are processed in request memory, and the original remains in the user's browser. Temporary process/worker storage is isolated in an in-memory tmpfs. No external database or analytics are used by the web application. Optional NVIDIA AI sends anonymous aggregate statistics only after explicit consent.
 
 ## Deployment
-The workflow runs only on the MRH Studio repository's main branch, using the existing self-hosted runner. It does not run pull requests. It builds a single image, runs tests inside a constrained container, checks the target port and application ownership label, and rolls back the previous Data Cleaner container if the new release fails its health/HTTP checks. No other containers or data paths are modified.
+The workflow runs only on the MRH Studio repository's main branch, using the existing self-hosted runner. It does not run pull requests. It builds a single image, runs tests inside a constrained container, checks the target port and application ownership label, and rolls back the previous Data Cleaner container if the new release fails its health/HTTP checks. Cold starts have a bounded 480-second readiness window; failures record container status, OOM/restart state, probe history and application logs before rollback. No other containers or data paths are modified.
 
 * Container: `mrh-data-cleaner`
 * Local origin: `http://127.0.0.1:1709` (port collision checked before deployment)

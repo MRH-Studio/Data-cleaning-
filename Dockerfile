@@ -8,5 +8,5 @@ COPY web/ web/
 COPY tests/ tests/
 USER 10001:10001
 EXPOSE 8080
-HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=4 CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=4).close()"]
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--worker-class", "sync", "--backlog", "8", "--timeout", "45", "--max-requests", "100", "--max-requests-jitter", "20", "--worker-tmp-dir", "/tmp", "web_server:app"]
+HEALTHCHECK --interval=30s --timeout=20s --start-period=120s --retries=5 CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=15).close()"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--worker-class", "sync", "--backlog", "8", "--timeout", "120", "--max-requests", "100", "--max-requests-jitter", "20", "--worker-tmp-dir", "/tmp", "web_server:app"]
